@@ -6,6 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Lists\Data\*.txt" />
+    <!-- Release-signing public key. Absent until `Warden.ReleaseTool keygen` is run; then updates are enabled. -->
+    <EmbeddedResource Include="..\..\keys\release-public-key.pem" LogicalName="release-public-key.pem"
+                      Condition="Exists('..\..\keys\release-public-key.pem')" />
     <InternalsVisibleTo Include="Warden.Core.Tests" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Warden.App.Views"
         Title="Warden: Network &amp; Privacy Monitor" Width="1400" Height="860" MinWidth="1000" MinHeight="600"
-        Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen">
+        Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen" Icon="/warden.ico">
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -27,9 +27,14 @@
                 </Ellipse>
                 <TextBlock Text="{Binding TrafficOk, StringFormat='Deep monitoring: {0}'}" Foreground="{StaticResource Muted}"/>
             </StackPanel>
-            <StackPanel>
-                <TextBlock Text="Warden" FontSize="22" FontWeight="Bold"/>
-                <TextBlock Text="Who on this PC is talking to the network, and should they be?" Style="{StaticResource MutedText}"/>
+            <StackPanel Orientation="Horizontal">
+                <Image Source="/Assets/logo-256.png" Width="44" Height="44" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="22" FontWeight="Bold">
+                        <Run Text="Warden "/><Run Text="{Binding VersionText, Mode=OneWay}" FontSize="12" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
+                    </TextBlock>
+                    <TextBlock Text="Who on this PC is talking to the network, and should they be?" Style="{StaticResource MutedText}"/>
+                </StackPanel>
             </StackPanel>
         </DockPanel>
 
@@ -43,7 +48,11 @@
         </TabControl>
 
         <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,6,6,0">
-            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}"/>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding UpdateText}" Style="{StaticResource MutedText}" Margin="12,0,0,0"/>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding InstallWarning}" Foreground="{StaticResource Medium}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}"/>
+            </DockPanel>
         </Border>
     </Grid>
 </Window>

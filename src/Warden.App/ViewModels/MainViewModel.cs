@@ -90,6 +90,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _statReceived = "—";
     [ObservableProperty] private string _statusText = "Starting…";
     [ObservableProperty] private bool _trafficOk;
+    [ObservableProperty] private string _versionText = "";
+    [ObservableProperty] private string _updateText = "";
+    [ObservableProperty] private string? _installWarning;
 
     [ObservableProperty] private int _selectedTab;
     [ObservableProperty] private ConnectionRow? _selectedConnection;

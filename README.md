@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="112" alt="Warden logo"></p>
+
 # Warden: Windows network & privacy monitor
 
 Warden shows **which programs and Windows services are talking to the network**, scores each connection
@@ -5,8 +7,10 @@ for risk with transparent local heuristics, lets you **block programs, services 
 Windows Firewall rules, and **exports anything it can't classify** as structured JSON for review
 (by you, or by Claude Code).
 
-Nothing leaves your machine. Warden makes no network calls of its own: no reputation APIs, no reverse
-DNS lookups, and no CRL fetches during signature checks.
+Your monitoring data never leaves your machine: there are no reputation APIs, no reverse DNS lookups and
+no CRL fetches during signature checks. The **only** network calls Warden makes are its update check to
+`api.github.com` and the download from `github.com` (see [Updates](#updates)). That reveals your IP
+address and Warden version to GitHub, and nothing else.
 
 ## Features
 
@@ -64,6 +68,57 @@ Put any of these in `%LOCALAPPDATA%\Warden\lists\` (plain domains, CIDRs or host
 - `blocklist*.txt`: destinations you consider hostile (e.g. a threat feed you trust)
 - `allowlist*.txt`: destinations you have reviewed and accept
 
+## Installing
+
+1. Download `Warden-win-x64.zip` from the [latest release](../../releases/latest).
+2. Extract it to **`C:\Program Files\Warden`**. Not Downloads or the Desktop: Warden runs as administrator,
+   so its folder must not be writable by normal users. Otherwise any program you run could replace
+   `Warden.exe` and gain admin rights. Warden shows a warning if it is installed somewhere unsafe.
+3. Run `Warden.exe` and accept the admin prompt.
+
+## Updates
+
+Warden checks GitHub Releases at startup and every 6 hours. **When a newer release exists, the installed
+version must update to keep running**: a blocking dialog offers *Update now* or *Exit*.
+
+- **Fails open:** if GitHub can't be reached, Warden keeps running and retries. A monitor that stops
+  working whenever you're offline would be worse than an outdated one.
+- **Trust model:** GitHub is only the transport. Each release carries a manifest (`product`, `version`,
+  `file`, `sha256`, `size`) signed with an ECDSA P-256 key. The public key is compiled into Warden; the
+  private key exists only as a GitHub Actions secret and your offline backup. Before installing, Warden
+  checks the signature, product, that the version matches the release tag and is newer than the running
+  version (blocking downgrade and replay of older signed releases), and the zip's size and SHA-256.
+- **Safe staging:** the package is downloaded and extracted in `%ProgramData%\Warden\updates`, which is
+  locked to Administrators and SYSTEM. This stops a non-admin process from swapping files between
+  verification and execution. The new `Warden.exe` waits for the old one to exit, backs up the install
+  folder, copies itself over it (restoring the backup if anything fails) and relaunches. Log:
+  `%ProgramData%\Warden\updates\update.log`.
+- **Development builds** (local builds, and the CI artifacts from `main`, versioned `0.0.0-dev`) never check
+  for updates. Builds with no release key compiled in report "Updates not configured".
+
+## Releases (maintainers)
+
+One-time setup, **on your own machine**:
+
+```bash
+dotnet run --project tools/Warden.ReleaseTool -- keygen          # writes ~/.warden/release-signing-key.pem + keys/release-public-key.pem
+gh secret set WARDEN_SIGNING_KEY < ~/.warden/release-signing-key.pem
+git add keys/release-public-key.pem && git commit -m "Add release public key" && git push
+```
+
+Back up the private key offline. If it is lost, installed copies can't be updated automatically
+(see `keys/README.md` for rotation).
+
+To ship a release:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` tests, builds a self-contained package, signs the manifest, verifies the
+signature against the committed public key, and publishes the GitHub release. Every older installation
+then requires the update.
+
 ## Building
 
 Requires the .NET 8 SDK. The app targets Windows 10 1809+ / Windows 11 and must run as administrator.
@@ -91,8 +146,12 @@ Warden.Windows   Win32/ETW/COM implementations
   Native/        SocketTables (GetExtendedTcp/UdpTable), ServiceEnumerator, ProcessInfo, SignatureVerifier
   Etw/           EtwTrafficMonitor (kernel TCP/IP + DNS-Client providers)
   WindowsFirewallManager (INetFwPolicy2 COM), WindowsProcessResolver, FileHasher
+  Update/        UpdateInstaller (admin-only staging, swap, rollback, relaunch)
 Warden.App       WPF + MVVM (CommunityToolkit.Mvvm), manual composition root in App.xaml.cs
+tools/Warden.ReleaseTool   keygen / sign / verify for release manifests
 ```
+Warden.Core also contains `Update/`: SemVersion, the signed ReleaseManifest, and UpdateService (check,
+download, verify).
 
 ### Data sources
 
@@ -124,7 +183,7 @@ Warden.App       WPF + MVVM (CommunityToolkit.Mvvm), manual composition root in 
 ## Roadmap
 
 1. Split into a privileged service and an unprivileged UI (named pipe, ACL'd).
-2. Signed MSIX/MSI installer; sign the binaries.
+2. Signed MSI installer that installs to Program Files; Authenticode-sign the binaries (update manifests are already signed).
 3. A WFP-based "ask on first connection" mode.
 4. Persistent history (SQLite) with per-app timelines.
 5. Optional, opt-in hash lookups (VirusTotal) behind an explicit privacy toggle.

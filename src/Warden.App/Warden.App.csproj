@@ -8,7 +8,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Warden</AssemblyName>
     <RootNamespace>Warden.App</RootNamespace>
+    <ApplicationIcon>warden.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="warden.ico" />
+    <Resource Include="..\..\assets\logo-256.png" Link="Assets\logo-256.png" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Warden.Core\Warden.Core.csproj" />
     <ProjectReference Include="..\Warden.Windows\Warden.Windows.csproj" />

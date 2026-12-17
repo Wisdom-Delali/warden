@@ -1,0 +1,62 @@
+name: release
+
+# Publishing a release = pushing a tag like v1.2.3. Installed copies older than the newest release
+# will require the update on their next check (startup, then every 6 hours).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # create the GitHub release; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Preflight (version, keys)
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.WARDEN_SIGNING_KEY != '' }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ ! -f keys/release-public-key.pem ]; then
+            echo "::error::keys/release-public-key.pem is missing. Run 'dotnet run --project tools/Warden.ReleaseTool -- keygen' (see keys/README.md)."; exit 1
+          fi
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Repository secret WARDEN_SIGNING_KEY is not set (see keys/README.md)."; exit 1
+          fi
+
+      - run: dotnet test tests/Warden.Core.Tests -c Release
+
+      - name: Publish
+        shell: bash
+        run: dotnet publish src/Warden.App/Warden.App.csproj -c Release -r win-x64 --self-contained true -p:Version="$VERSION" -o publish/Warden
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish/Warden/* -DestinationPath dist/Warden-win-x64.zip
+
+      - name: Sign
+        shell: bash
+        env:
+          WARDEN_SIGNING_KEY: ${{ secrets.WARDEN_SIGNING_KEY }}
+        run: dotnet run --project tools/Warden.ReleaseTool -c Release -- sign dist/Warden-win-x64.zip "$VERSION"
+
+      - name: Verify against committed public key
+        shell: bash
+        run: dotnet run --project tools/Warden.ReleaseTool -c Release -- verify dist keys/release-public-key.pem
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/Warden-win-x64.zip dist/release-manifest.txt dist/release-manifest.sig --title "Warden $VERSION" --generate-notes --verify-tag

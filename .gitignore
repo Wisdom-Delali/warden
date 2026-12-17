@@ -5,3 +5,7 @@ obj/
 TestResults/
 publish/
 dist/
+# Never commit private keys. Only keys/release-public-key.pem belongs in the repo.
+*.key
+*signing-key*.pem
+*private*.pem

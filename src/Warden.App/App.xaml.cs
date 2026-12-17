@@ -7,7 +7,9 @@ using Warden.Core.Export;
 using Warden.Core.Lists;
 using Warden.Core.Storage;
 using Warden.Core.Threats;
+using Warden.Core.Update;
 using Warden.Windows;
+using Warden.Windows.Update;
 using Warden.Windows.Etw;
 using Warden.Windows.Native;
 
@@ -15,13 +17,27 @@ namespace Warden.App;
 
 public partial class App : Application
 {
+    /// <summary>Where releases are published. Forks must change this AND ship their own release key.</summary>
+    public const string ReleaseRepository = "Wisdom-Delali/warden";
+    private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(6);
+
     private Mutex? _singleInstance;
+    private UpdateService? _updates;
+    private DispatcherTimer? _updateTimer;
+    private bool _updateDialogOpen;
     private MonitorService? _monitor;
     private string _dataDir = "";
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Apply mode: this is the NEW exe, launched from the admin-only staging folder by the old one.
+        if (e.Args.Length == 3 && e.Args[0] == UpdateInstaller.ApplyFlag)
+        {
+            Shutdown(RunApply(e.Args[1], e.Args[2]));
+            return;
+        }
 
         // Two instances would fight over the single system-wide kernel ETW session.
         _singleInstance = new Mutex(true, @"Global\Warden.NetworkMonitor.SingleInstance", out bool first);
@@ -61,6 +77,76 @@ public partial class App : Application
 
         _monitor.Start();
         _ = vm.Rules.RefreshCommand.ExecuteAsync(null);
+
+        StartUpdateChecks(vm, updatedJustNow: e.Args.Contains(UpdateInstaller.UpdatedFlag));
+    }
+
+    // ------------------------------------------------------------------ updates
+
+    private void StartUpdateChecks(MainViewModel vm, bool updatedJustNow)
+    {
+        var version = UpdateService.VersionOf(typeof(App).Assembly);
+        var http = new HttpClient(new SocketsHttpHandler { MaxAutomaticRedirections = 5 }) { Timeout = TimeSpan.FromMinutes(10) };
+        // Generic user agent: GitHub requires one; it carries no machine or user identity.
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"Warden-Updater/{version}");
+        _updates = new UpdateService(http, new UpdateOptions
+        {
+            Repository = ReleaseRepository,
+            CurrentVersion = version,
+            PublicKeyPem = ReleaseKey.Load(),
+        });
+
+        vm.VersionText = $"v{version}" + (updatedJustNow ? " (just updated)" : "");
+        if (UpdateInstaller.IsInstallLocationUserWritable(AppContext.BaseDirectory))
+            vm.InstallWarning = "Warden runs as admin from a folder normal users may be able to modify. Install it under C:\\Program Files\\Warden.";
+
+        try { UpdateInstaller.Cleanup(UpdateInstaller.GetSecureUpdateRoot()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+        _ = CheckForUpdateAsync(vm);
+        _updateTimer = new DispatcherTimer { Interval = UpdateCheckInterval };
+        _updateTimer.Tick += (_, _) => _ = CheckForUpdateAsync(vm);
+        _updateTimer.Start();
+    }
+
+    private async Task CheckForUpdateAsync(MainViewModel vm)
+    {
+        if (_updates is null || _updateDialogOpen) return;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var result = await _updates.CheckAsync(cts.Token);
+
+        vm.UpdateText = result.Status switch
+        {
+            UpdateStatus.UpToDate => "Up to date",
+            UpdateStatus.DevelopmentBuild => "Development build: update checks off",
+            UpdateStatus.NotConfigured => "Updates not configured (no release key in this build)",
+            UpdateStatus.CheckFailed => "Update check failed (offline?): will retry",
+            UpdateStatus.UpdateRequired => $"Update required: v{result.Latest!.Version}",
+            _ => "",
+        };
+
+        if (!result.MustUpdate) return;
+        _updateDialogOpen = true;
+        var dialog = new Views.UpdateWindow(new UpdateViewModel(_updates, result.Latest!)) { Owner = MainWindow };
+        dialog.ShowDialog();
+    }
+
+    private static int RunApply(string installDir, string pidText)
+    {
+        string? logFile = null;
+        try { logFile = Path.Combine(UpdateInstaller.GetSecureUpdateRoot(), "update.log"); } catch (Exception) { }
+        void Log(string m)
+        {
+            if (logFile is null) return;
+            try { File.AppendAllText(logFile, $"{DateTimeOffset.Now:O} {m}{Environment.NewLine}"); } catch (IOException) { }
+        }
+
+        if (!int.TryParse(pidText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var pid))
+        {
+            Log("Invalid pid argument.");
+            return 2;
+        }
+        return UpdateInstaller.Apply(installDir, pid, Log);
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -79,6 +165,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updateTimer?.Stop();
         _monitor?.Dispose(); // stops ETW sessions; a leaked kernel session would keep running after exit
         _singleInstance?.Dispose();
         base.OnExit(e);

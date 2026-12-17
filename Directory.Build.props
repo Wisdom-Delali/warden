@@ -6,7 +6,9 @@
     <AnalysisLevel>latest-default</AnalysisLevel>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <Version>0.1.0</Version>
+    <!-- Local and CI builds are "dev" builds and are never forced to update.
+         The release workflow overrides this with the tag version (-p:Version=X.Y.Z). -->
+    <Version>0.0.0-dev</Version>
     <Company>Warden</Company>
     <Product>Warden Network Monitor</Product>
   </PropertyGroup>
