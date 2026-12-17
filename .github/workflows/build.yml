@@ -7,6 +7,8 @@ on:
   workflow_dispatch:
 
 # Least privilege: CI only needs to read the repo and upload artifacts.
+# Actions are pinned to full commit SHAs (tags are mutable; a hijacked tag would run in CI).
+# Dependabot (.github/dependabot.yml) proposes updates as PRs.
 permissions:
   contents: read
 
@@ -15,8 +17,8 @@ jobs:
     # The detection engine is platform-neutral, so it is tested on Linux as well (fast, cheap).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
       - run: dotnet test tests/Warden.Core.Tests -c Release
@@ -24,8 +26,8 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
       - run: dotnet restore Warden.sln
@@ -33,7 +35,7 @@ jobs:
       - run: dotnet test tests/Warden.Core.Tests -c Release --no-build
       - name: Publish (self-contained, win-x64)
         run: dotnet publish src/Warden.App/Warden.App.csproj -c Release -r win-x64 --self-contained true -o publish/Warden
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Warden-win-x64
           path: publish/Warden
