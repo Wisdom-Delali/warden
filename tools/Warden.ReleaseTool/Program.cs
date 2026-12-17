@@ -56,7 +56,9 @@ static int KeyGen(string[] a)
 
         Next steps:
           1. Add the private key as a GitHub Actions secret named WARDEN_SIGNING_KEY:
-               gh secret set WARDEN_SIGNING_KEY --repo <owner>/<repo> < "{privPath}"
+               {(OperatingSystem.IsWindows()
+                   ? $"Get-Content -Raw \"{privPath}\" | gh secret set WARDEN_SIGNING_KEY --repo <owner>/<repo>     (PowerShell)"
+                   : $"gh secret set WARDEN_SIGNING_KEY --repo <owner>/<repo> < \"{privPath}\"")}
              (or: repo Settings > Secrets and variables > Actions > New repository secret)
           2. Commit and push keys/release-public-key.pem.
           3. Tag a release: git tag v0.1.0 && git push origin v0.1.0

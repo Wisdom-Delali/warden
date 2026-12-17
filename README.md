@@ -102,7 +102,8 @@ One-time setup, **on your own machine**:
 
 ```bash
 dotnet run --project tools/Warden.ReleaseTool -- keygen          # writes ~/.warden/release-signing-key.pem + keys/release-public-key.pem
-gh secret set WARDEN_SIGNING_KEY < ~/.warden/release-signing-key.pem
+gh secret set WARDEN_SIGNING_KEY < ~/.warden/release-signing-key.pem              # bash
+# PowerShell: Get-Content -Raw "$HOME\.warden\release-signing-key.pem" | gh secret set WARDEN_SIGNING_KEY
 git add keys/release-public-key.pem && git commit -m "Add release public key" && git push
 ```
 
