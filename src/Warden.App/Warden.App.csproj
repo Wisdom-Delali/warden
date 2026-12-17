@@ -12,6 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Warden.Core\Warden.Core.csproj" />
     <ProjectReference Include="..\Warden.Windows\Warden.Windows.csproj" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 </Project>
