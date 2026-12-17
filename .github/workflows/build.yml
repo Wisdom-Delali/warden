@@ -1,0 +1,40 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: CI only needs to read the repo and upload artifacts.
+permissions:
+  contents: read
+
+jobs:
+  test-core:
+    # The detection engine is platform-neutral, so it is tested on Linux as well (fast, cheap).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/Warden.Core.Tests -c Release
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore Warden.sln
+      - run: dotnet build Warden.sln -c Release --no-restore
+      - run: dotnet test tests/Warden.Core.Tests -c Release --no-build
+      - name: Publish (self-contained, win-x64)
+        run: dotnet publish src/Warden.App/Warden.App.csproj -c Release -r win-x64 --self-contained true -o publish/Warden
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Warden-win-x64
+          path: publish/Warden
+          retention-days: 14

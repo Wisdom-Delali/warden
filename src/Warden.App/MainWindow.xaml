@@ -1,0 +1,49 @@
+<Window x:Class="Warden.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Warden.App.Views"
+        Title="Warden: Network &amp; Privacy Monitor" Width="1400" Height="860" MinWidth="1000" MinHeight="600"
+        Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="6,0,6,4">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Ellipse Width="10" Height="10" Margin="0,0,8,0">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{StaticResource Medium}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TrafficOk}" Value="True">
+                                    <Setter Property="Fill" Value="{StaticResource Good}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock Text="{Binding TrafficOk, StringFormat='Deep monitoring: {0}'}" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Warden" FontSize="22" FontWeight="Bold"/>
+                <TextBlock Text="Who on this PC is talking to the network, and should they be?" Style="{StaticResource MutedText}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="Dashboard"><v:DashboardView/></TabItem>
+            <TabItem Header="Connections"><v:ConnectionsView/></TabItem>
+            <TabItem Header="Apps"><v:AppsView/></TabItem>
+            <TabItem Header="Services"><v:ServicesView/></TabItem>
+            <TabItem Header="Firewall Rules"><v:RulesView DataContext="{Binding Rules}"/></TabItem>
+            <TabItem Header="Review Export"><v:ExportView DataContext="{Binding Export}"/></TabItem>
+        </TabControl>
+
+        <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,6,6,0">
+            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}"/>
+        </Border>
+    </Grid>
+</Window>

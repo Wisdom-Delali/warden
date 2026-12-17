@@ -1,0 +1,52 @@
+<UserControl x:Class="Warden.App.Views.ExportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Review exports for Claude Code" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource MutedText}"
+                               Text="Connections that Warden's local rules cannot confidently classify are written to JSON here, de-duplicated by program and destination, with the program's SHA-256, signature and hosting services. A CLAUDE.md in the folder tells Claude Code how to review them. Nothing is uploaded anywhere by Warden."/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Options" Style="{StaticResource H2}"/>
+                    <CheckBox Content="Continuously log new unclassified connections (one line per new program→destination per day)" IsChecked="{Binding AutoLog}" Margin="0,0,0,6"/>
+                    <CheckBox Content="Also include heuristically suspicious connections" IsChecked="{Binding IncludeSuspicious}" Margin="0,0,0,6"/>
+                    <CheckBox Content="Redact user name and profile path (recommended)" IsChecked="{Binding Redact}"/>
+                    <TextBlock Margin="0,10,0,0" Style="{StaticResource MutedText}">
+                        <Run Text="Logged today: "/><Run Text="{Binding AutoLoggedCount, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Export snapshot now" Style="{StaticResource Primary}" Command="{Binding ExportNowCommand}"/>
+                        <Button Content="Open folder" Command="{Binding OpenFolderCommand}"/>
+                    </StackPanel>
+                    <TextBlock Margin="0,10,0,0" Style="{StaticResource MutedText}" Text="{Binding LastExport, StringFormat='Last export: {0}'}"/>
+                    <TextBlock Margin="0,4,0,0" Text="{Binding Message}" Foreground="{StaticResource Accent}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Analyze with Claude Code" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,8"
+                               Text="Run this in a terminal (PowerShell or Windows Terminal) where Claude Code is installed:"/>
+                    <TextBox Text="{Binding ClaudeCommand, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Copy command" Command="{Binding CopyCommandCommand}"/>
+                    </StackPanel>
+                    <TextBlock Margin="0,10,0,0" Style="{StaticResource MutedText}" FontSize="11"
+                               Text="Privacy note: the export reveals which programs you run and where they connect. Even redacted, treat it like a browsing history."/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

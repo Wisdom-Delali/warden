@@ -1,0 +1,46 @@
+# Built-in telemetry / analytics destinations. Matching is by domain suffix:
+# an entry also matches all of its subdomains.
+# Add your own via %LOCALAPPDATA%\Warden\lists\telemetry-*.txt (plain or hosts format).
+
+# --- Microsoft / Windows ---
+events.data.microsoft.com
+vortex.data.microsoft.com
+vortex-win.data.microsoft.com
+settings-win.data.microsoft.com
+telemetry.microsoft.com
+watson.microsoft.com
+watson.telemetry.microsoft.com
+oca.telemetry.microsoft.com
+telecommand.telemetry.microsoft.com
+browser.events.data.msn.com
+telemetry.remoteapp.windowsazure.com
+dc.services.visualstudio.com
+dc.applicationinsights.microsoft.com
+
+# --- Google ---
+google-analytics.com
+analytics.google.com
+app-measurement.com
+firebaselogging-pa.googleapis.com
+doubleclick.net
+googletagmanager.com
+
+# --- Other analytics / ad tracking SDKs ---
+incoming.telemetry.mozilla.org
+scorecardresearch.com
+hotjar.com
+mixpanel.com
+api.segment.io
+cdn.segment.com
+amplitude.com
+app.adjust.com
+appsflyer.com
+branch.io
+bugsnag.com
+sentry.io
+newrelic.com
+nr-data.net
+datadoghq.com
+browser-intake-datadoghq.com
+telemetry.gfe.nvidia.com
+events.gfe.nvidia.com

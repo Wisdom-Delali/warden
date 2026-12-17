@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-neutral: all detection, classification, rule validation and export logic lives here
+       so it can be unit-tested on any OS without touching Windows APIs. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Lists\Data\*.txt" />
+    <InternalsVisibleTo Include="Warden.Core.Tests" />
+  </ItemGroup>
+</Project>
