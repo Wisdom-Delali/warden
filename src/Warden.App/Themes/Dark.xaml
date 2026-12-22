@@ -224,4 +224,192 @@
         <Setter Property="Orientation" Value="Horizontal"/>
         <Setter Property="Margin" Value="6,6,6,4"/>
     </Style>
+    <!-- ================================================================ shell navigation -->
+
+    <!-- The sidebar hides the TabControl's own headers: navigation lives in the nav list,
+         but the pages stay a TabControl so each view keeps its own DataContext in XAML. -->
+    <Style x:Key="HiddenTabHeaders" TargetType="TabItem">
+        <Setter Property="Visibility" Value="Collapsed"/>
+    </Style>
+
+    <Style x:Key="PagedTabs" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource HiddenTabHeaders}"/>
+    </Style>
+
+    <Style x:Key="NavButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="0,1,0,1"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="marker" Width="3" HorizontalAlignment="Left" Margin="0,6" CornerRadius="2"
+                                Background="Transparent"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="#1A2028"/>
+                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{StaticResource AccentDim}"/>
+                            <Setter TargetName="marker" Property="Background" Value="{StaticResource Accent}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NavGroupHeader" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="#6B7585"/>
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Margin" Value="12,16,0,4"/>
+    </Style>
+
+    <Style x:Key="NavBadge" TargetType="Border">
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="7,1"/>
+        <Setter Property="Background" Value="#2A313B"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding BadgeIsAlert}" Value="True">
+                <Setter Property="Background" Value="{StaticResource High}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ================================================================ page chrome -->
+
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style x:Key="H3" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+
+    <Style x:Key="StatSmall" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="21"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- A card the whole surface of which is a link to another page. -->
+    <Style x:Key="ClickableCard" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Panel}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Margin" Value="6"/>
+        <Setter Property="Padding" Value="16"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource Panel2}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        <Setter Property="Padding" Value="4,2"/>
+    </Style>
+
+    <!-- ================================================================ storage -->
+
+    <!-- Delete risk, from "regenerated automatically" to "Warden refuses". -->
+    <Style x:Key="RiskChip" TargetType="Border">
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Padding" Value="6,1"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Background" Value="#2A313B"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Risk}" Value="Safe"><Setter Property="Background" Value="#17503A"/></DataTrigger>
+            <DataTrigger Binding="{Binding Risk}" Value="Review"><Setter Property="Background" Value="#4A3A12"/></DataTrigger>
+            <DataTrigger Binding="{Binding Risk}" Value="Caution"><Setter Property="Background" Value="#3A2A14"/></DataTrigger>
+            <DataTrigger Binding="{Binding Risk}" Value="Protected"><Setter Property="Background" Value="#2E2230"/></DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="RiskChipText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Risk}" Value="Safe"><Setter Property="Foreground" Value="{StaticResource Good}"/></DataTrigger>
+            <DataTrigger Binding="{Binding Risk}" Value="Review"><Setter Property="Foreground" Value="{StaticResource Medium}"/></DataTrigger>
+            <DataTrigger Binding="{Binding Risk}" Value="Protected"><Setter Property="Foreground" Value="{StaticResource Unclassified}"/></DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Usage bar: the fill is a child Border whose width the row supplies in pixels. -->
+    <Style x:Key="MeterTrack" TargetType="Border">
+        <Setter Property="Background" Value="#232A33"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+
+    <Style x:Key="MeterFill" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsLow}" Value="True">
+                <Setter Property="Background" Value="{StaticResource High}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="TreeRowBar" TargetType="Border" BasedOn="{StaticResource MeterFill}">
+        <Setter Property="Background" Value="#3F6FA8"/>
+    </Style>
+
+    <Style TargetType="TreeView">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+    </Style>
+
+    <Style TargetType="ProgressBar">
+        <Setter Property="Background" Value="#232A33"/>
+        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="4"/>
+    </Style>
+
+    <Style x:Key="Separator" TargetType="Border">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource Line}"/>
+        <Setter Property="Margin" Value="0,10"/>
+    </Style>
+
 </ResourceDictionary>

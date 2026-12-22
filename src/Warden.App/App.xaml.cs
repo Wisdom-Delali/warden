@@ -6,11 +6,13 @@ using Warden.Core.Engine;
 using Warden.Core.Export;
 using Warden.Core.Lists;
 using Warden.Core.Storage;
+using Warden.Core.Storage.Scan;
 using Warden.Core.Threats;
 using Warden.Core.Update;
 using Warden.Windows;
 using Warden.Windows.Update;
 using Warden.Windows.Etw;
+using Warden.Windows.FileSystem;
 using Warden.Windows.Native;
 
 namespace Warden.App;
@@ -67,23 +69,33 @@ public partial class App : Application
         var firewall = new WindowsFirewallManager();
         var exporter = new UnclassifiedExporter(new FileHasher(), Redactor.ForCurrentUser());
 
-        var vm = new MainViewModel(_monitor, firewall, dialogs, lists, listsDir,
+        var security = new MainViewModel(_monitor, firewall, dialogs, lists, listsDir,
             new RulesViewModel(firewall, dialogs),
             new ExportViewModel(exporter, _monitor, exportsDir));
 
-        var window = new MainWindow { DataContext = vm };
+        // Storage: the scanner must never offer Warden's own files, so both its install
+        // directory and its data directory are handed over as protected paths.
+        var storageSettingsPath = Path.Combine(_dataDir, "storage-settings.json");
+        var storage = new StorageViewModel(
+            new WindowsFileActions(), dialogs,
+            StorageSettings.Load(storageSettingsPath), storageSettingsPath,
+            new[] { AppContext.BaseDirectory, _dataDir });
+
+        var shell = new ShellViewModel(security, storage);
+
+        var window = new MainWindow { DataContext = shell };
         MainWindow = window;
         window.Show();
 
         _monitor.Start();
-        _ = vm.Rules.RefreshCommand.ExecuteAsync(null);
+        _ = security.Rules.RefreshCommand.ExecuteAsync(null);
 
-        StartUpdateChecks(vm, updatedJustNow: e.Args.Contains(UpdateInstaller.UpdatedFlag));
+        StartUpdateChecks(shell, updatedJustNow: e.Args.Contains(UpdateInstaller.UpdatedFlag));
     }
 
     // ------------------------------------------------------------------ updates
 
-    private void StartUpdateChecks(MainViewModel vm, bool updatedJustNow)
+    private void StartUpdateChecks(ShellViewModel vm, bool updatedJustNow)
     {
         var version = UpdateService.VersionOf(typeof(App).Assembly);
         var http = new HttpClient(new SocketsHttpHandler { MaxAutomaticRedirections = 5 }) { Timeout = TimeSpan.FromMinutes(10) };
@@ -109,7 +121,7 @@ public partial class App : Application
         _updateTimer.Start();
     }
 
-    private async Task CheckForUpdateAsync(MainViewModel vm)
+    private async Task CheckForUpdateAsync(ShellViewModel vm)
     {
         if (_updates is null || _updateDialogOpen) return;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));

@@ -1,0 +1,166 @@
+<UserControl x:Class="Warden.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- DataContext is the ShellViewModel: this is the one page that reads across modules. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,6,0,0">
+        <StackPanel>
+
+            <!-- ============================================ module cards -->
+            <UniformGrid Columns="2">
+
+                <Button Style="{StaticResource ClickableCard}" Command="{Binding GoToCommand}" CommandParameter="SecurityHome">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="View →" Foreground="{StaticResource Accent}" FontSize="11.5" VerticalAlignment="Center"/>
+                            <TextBlock Text="SECURITY" Style="{StaticResource NavGroupHeader}" Margin="0,0,0,4"/>
+                        </DockPanel>
+                        <TextBlock Text="Network &amp; privacy" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                        <TextBlock Text="Who on this PC is talking to the network, and should they be?"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,14"/>
+
+                        <UniformGrid Columns="4">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Security.StatHigh}" Style="{StaticResource StatSmall}" Foreground="{StaticResource High}"/>
+                                <TextBlock Text="High risk" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Security.StatMedium}" Style="{StaticResource StatSmall}" Foreground="{StaticResource Medium}"/>
+                                <TextBlock Text="Medium" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Security.StatUnclassified}" Style="{StaticResource StatSmall}" Foreground="{StaticResource Unclassified}"/>
+                                <TextBlock Text="Unclassified" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Security.StatActive}" Style="{StaticResource StatSmall}"/>
+                                <TextBlock Text="Connections" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource ClickableCard}" Command="{Binding GoToCommand}" CommandParameter="StorageHome">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="View →" Foreground="{StaticResource Accent}" FontSize="11.5" VerticalAlignment="Center"/>
+                            <TextBlock Text="STORAGE" Style="{StaticResource NavGroupHeader}" Margin="0,0,0,4"/>
+                        </DockPanel>
+                        <TextBlock Text="Disk space" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                        <TextBlock Text="What is filling the disk, and what can safely go."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,14"/>
+
+                        <UniformGrid Columns="4">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Storage.ReclaimableText}" Style="{StaticResource StatSmall}" Foreground="{StaticResource Good}"/>
+                                <TextBlock Text="Reclaimable" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Storage.DuplicateText}" Style="{StaticResource StatSmall}"/>
+                                <TextBlock Text="Duplicates" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Storage.StaleCount}" Style="{StaticResource StatSmall}" Foreground="{StaticResource Medium}"/>
+                                <TextBlock Text="Stale files" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Storage.LastScanText}" FontSize="13" Margin="0,6,0,0"/>
+                                <TextBlock Text="Last scan" Style="{StaticResource MutedText}" FontSize="11"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- ============================================ detail strip -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="All connections →"
+                                    Command="{Binding GoToCommand}" CommandParameter="Connections"/>
+                            <TextBlock Text="Needs attention" Style="{StaticResource H2}" Margin="0"/>
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding Security.TopRisks}" MinHeight="180" MaxHeight="330">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Risk" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource RiskBadge}"><TextBlock Text="{Binding Score}" Foreground="White" FontSize="11"/></Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Verdict" Width="95">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Classification}" Style="{StaticResource ClassTag}" FontSize="11.5"/></DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Program" Binding="{Binding ProcessName}" Width="130"/>
+                                <DataGridTextColumn Header="Destination" Binding="{Binding Remote}" Width="170"/>
+                                <DataGridTextColumn Header="Why" Binding="{Binding FindingsText}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Drives" Style="{StaticResource H2}"/>
+                            <ItemsControl ItemsSource="{Binding Storage.Drives}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,12">
+                                            <DockPanel Margin="0,0,0,5">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding FreeText, StringFormat='{}{0} free'}"
+                                                           Style="{StaticResource MutedText}" FontSize="11.5"/>
+                                                <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" FontSize="12.5"/>
+                                            </DockPanel>
+                                            <Grid HorizontalAlignment="Left">
+                                                <Border Style="{StaticResource MeterTrack}" Width="220"/>
+                                                <Border Style="{StaticResource MeterFill}" Width="{Binding BarWidth}"/>
+                                            </Grid>
+                                            <TextBlock Style="{StaticResource MutedText}" FontSize="10.5" Margin="0,4,0,0">
+                                                <Run Text="{Binding UsedPercent, Mode=OneWay}"/><Run Text="% used of "/><Run Text="{Binding TotalText, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="All files →"
+                                        Command="{Binding GoToCommand}" CommandParameter="LargeFiles"/>
+                                <TextBlock Text="Biggest reclaimable items" Style="{StaticResource H2}" Margin="0"/>
+                            </DockPanel>
+                            <TextBlock Text="Run a storage scan to see what can go." Style="{StaticResource MutedText}" FontSize="11.5"
+                                       Visibility="{Binding Storage.HasResults, Converter={StaticResource BoolToCollapsed}}"/>
+                            <ItemsControl ItemsSource="{Binding Storage.ByCategory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,7">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontSize="12"
+                                                       Foreground="{StaticResource Accent}" Margin="8,0,0,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="12.5"/>
+                                                <TextBlock Text="{Binding CountText}" Style="{StaticResource MutedText}" FontSize="10.5"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
