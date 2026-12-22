@@ -14,10 +14,12 @@ using Warden.Core.Threats;
 
 namespace Warden.App.ViewModels;
 
+/// <summary>
+/// The Security module: who on this PC is talking to the network, and whether they should be.
+/// Hosted by <see cref="ShellViewModel"/>, which owns navigation and the window chrome.
+/// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
-    public const int RulesTabIndex = 4;
-
     private readonly MonitorService _monitor;
     private readonly IFirewallManager _firewall;
     private readonly IDialogs _dialogs;
@@ -64,6 +66,9 @@ public sealed partial class MainViewModel : ObservableObject
     public RulesViewModel Rules { get; }
     public ExportViewModel Export { get; }
 
+    /// <summary>Set by the shell: takes the user to the Firewall rules page.</summary>
+    public Action? NavigateToRules { get; set; }
+
     public ObservableCollection<ConnectionRow> Connections { get; } = new();
     public ListCollectionView ConnectionsView { get; }
     public ObservableCollection<AppRow> Apps { get; } = new();
@@ -90,11 +95,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _statReceived = "—";
     [ObservableProperty] private string _statusText = "Starting…";
     [ObservableProperty] private bool _trafficOk;
-    [ObservableProperty] private string _versionText = "";
-    [ObservableProperty] private string _updateText = "";
-    [ObservableProperty] private string? _installWarning;
 
-    [ObservableProperty] private int _selectedTab;
     [ObservableProperty] private ConnectionRow? _selectedConnection;
     [ObservableProperty] private AppRow? _selectedApp;
     [ObservableProperty] private ServiceRow? _selectedService;
@@ -320,7 +321,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void CustomRule(object? target)
     {
         if (SnapshotOf(target) is { } c) Rules.Prefill(c);
-        SelectedTab = RulesTabIndex;
+        NavigateToRules?.Invoke();
     }
 
     private async Task CreateRule(FirewallRuleSpec spec, bool refresh = true)

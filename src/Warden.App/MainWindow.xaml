@@ -2,57 +2,116 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Warden.App.Views"
-        Title="Warden: Network &amp; Privacy Monitor" Width="1400" Height="860" MinWidth="1000" MinHeight="600"
+        xmlns:vs="clr-namespace:Warden.App.Views.Storage"
+        Title="Warden" Width="1480" Height="900" MinWidth="1100" MinHeight="650"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen" Icon="/warden.ico">
-    <Grid Margin="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <DockPanel Margin="6,0,6,4">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                <Ellipse Width="10" Height="10" Margin="0,0,8,0">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="{StaticResource Medium}"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding TrafficOk}" Value="True">
-                                    <Setter Property="Fill" Value="{StaticResource Good}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <TextBlock Text="{Binding TrafficOk, StringFormat='Deep monitoring: {0}'}" Foreground="{StaticResource Muted}"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <Image Source="/Assets/logo-256.png" Width="44" Height="44" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontSize="22" FontWeight="Bold">
-                        <Run Text="Warden "/><Run Text="{Binding VersionText, Mode=OneWay}" FontSize="12" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
-                    </TextBlock>
-                    <TextBlock Text="Who on this PC is talking to the network, and should they be?" Style="{StaticResource MutedText}"/>
+        <!-- ===================================================== sidebar -->
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
+                Width="228" Visibility="{Binding NavCollapsed, Converter={StaticResource BoolToCollapsed}}">
+            <DockPanel Margin="10,14,10,10">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,14">
+                    <Image Source="/Assets/logo-256.png" Width="30" Height="30" Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Warden" FontSize="16" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource MutedText}" FontSize="10.5"/>
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </DockPanel>
 
-        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
-            <TabItem Header="Dashboard"><v:DashboardView/></TabItem>
-            <TabItem Header="Connections"><v:ConnectionsView/></TabItem>
-            <TabItem Header="Apps"><v:AppsView/></TabItem>
-            <TabItem Header="Services"><v:ServicesView/></TabItem>
-            <TabItem Header="Firewall Rules"><v:RulesView DataContext="{Binding Rules}"/></TabItem>
-            <TabItem Header="Review Export"><v:ExportView DataContext="{Binding Export}"/></TabItem>
-        </TabControl>
+                <!-- Deep-monitoring indicator sits with the nav so it is visible on every page. -->
+                <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel2}" CornerRadius="7" Padding="10,8" Margin="0,10,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource Medium}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Security.TrafficOk}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource Good}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="Deep monitoring" FontSize="11.5"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource MutedText}" FontSize="10.5" Margin="15,2,0,0"/>
+                    </StackPanel>
+                </Border>
 
-        <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,6,6,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding UpdateText}" Style="{StaticResource MutedText}" Margin="12,0,0,0"/>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding InstallWarning}" Foreground="{StaticResource Medium}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Pages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Group}" Style="{StaticResource NavGroupHeader}"
+                                               Visibility="{Binding HasGroup, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Style="{StaticResource NavButton}"
+                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="{Binding Description}">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource NavBadge}"
+                                                    Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
         </Border>
+
+        <!-- ===================================================== content -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="18,14,18,6">
+                <Button DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Command="{Binding ToggleNavCommand}"
+                        Content="&#9776;" FontSize="16" Margin="0,0,12,0" ToolTip="Show or hide the sidebar"/>
+                <TextBlock Text="{Binding InstallWarning}" DockPanel.Dock="Right" Foreground="{StaticResource Medium}"
+                           TextWrapping="Wrap" MaxWidth="460" FontSize="11.5" TextAlignment="Right"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding CurrentTitle}" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="{Binding CurrentDescription}" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Headers hidden: the sidebar drives SelectedIndex. Pages stay a TabControl so each
+                 view keeps the DataContext it is written against. -->
+            <TabControl Grid.Row="1" Style="{StaticResource PagedTabs}" SelectedIndex="{Binding SelectedIndex}"
+                        Margin="12,0,12,0">
+                <TabItem><v:HomeView/></TabItem>
+                <TabItem><v:DashboardView DataContext="{Binding Security}"/></TabItem>
+                <TabItem><v:ConnectionsView DataContext="{Binding Security}"/></TabItem>
+                <TabItem><v:AppsView DataContext="{Binding Security}"/></TabItem>
+                <TabItem><v:ServicesView DataContext="{Binding Security}"/></TabItem>
+                <TabItem><v:RulesView DataContext="{Binding Security.Rules}"/></TabItem>
+                <TabItem><v:ExportView DataContext="{Binding Security.Export}"/></TabItem>
+                <TabItem><vs:StorageOverviewView DataContext="{Binding Storage}"/></TabItem>
+                <TabItem><vs:LargeFilesView DataContext="{Binding Storage}"/></TabItem>
+                <TabItem><vs:DuplicatesView DataContext="{Binding Storage}"/></TabItem>
+                <TabItem><vs:FolderSizesView DataContext="{Binding Storage}"/></TabItem>
+            </TabControl>
+
+            <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,8">
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

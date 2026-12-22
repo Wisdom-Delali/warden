@@ -1,0 +1,121 @@
+<UserControl x:Class="Warden.App.Views.Storage.LargeFilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="6,6,6,0">
+
+        <!-- ============================================ filters -->
+        <StackPanel DockPanel.Dock="Top" Style="{StaticResource Toolbar}" Margin="0,0,0,8">
+            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" Width="240"
+                     ToolTip="Filter by name or path"/>
+            <ComboBox ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding CategoryFilter}" Margin="8,0" MinWidth="170"/>
+            <CheckBox Content="Not opened in a long time" IsChecked="{Binding StaleOnly}"/>
+            <CheckBox Content="Hide protected" IsChecked="{Binding HideProtected}"
+                      ToolTip="Hide files Warden refuses to delete, such as Windows system files"/>
+            <Border Width="1" Background="{StaticResource Line}" Margin="4,2,12,2"/>
+            <Button Content="Tick all safe" Command="{Binding CheckAllSafeCommand}"
+                    ToolTip="Tick every visible cache, temp file, dump and log"/>
+            <Button Content="Clear ticks" Command="{Binding ClearChecksCommand}" Style="{StaticResource LinkButton}"/>
+        </StackPanel>
+
+        <!-- ============================================ bulk actions -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="2,10,2,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Move ticked to Recycle Bin" Style="{StaticResource Primary}"
+                            Command="{Binding RecycleCheckedCommand}" MinWidth="200"/>
+                    <Button Content="Delete ticked permanently" Style="{StaticResource Danger}"
+                            Command="{Binding DeleteCheckedPermanentlyCommand}" MinWidth="190" Margin="0"
+                            ToolTip="Bypasses the Recycle Bin. Needed for files too large for it."/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap">
+                    Deleting sends files to the Recycle Bin, so a mistake can be undone. Warden never deletes anything inside Windows or Program Files.
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <!-- ============================================ grid -->
+        <DataGrid ItemsSource="{Binding FindingsView}" SelectedItem="{Binding SelectedFinding}" RowHeight="30">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Background" Value="{StaticResource Panel}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding CanDelete}" Value="False">
+                            <Setter Property="Opacity" Value="0.6"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Open containing folder"
+                              Command="{Binding OpenLocationCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <MenuItem Header="Open file"
+                              Command="{Binding OpenFileCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <MenuItem Header="Copy full path"
+                              Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <Separator/>
+                    <MenuItem Header="Move to Recycle Bin"
+                              Command="{Binding RecycleCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <MenuItem Header="Delete permanently…"
+                              Command="{Binding DeletePermanentlyCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <Separator/>
+                    <MenuItem Header="Never scan this folder again"
+                              Command="{Binding ExcludeFolderCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="36" CanUserSort="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding CanDelete}" Margin="0" HorizontalAlignment="Center"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="90" SortMemberPath="Bytes">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="HorizontalAlignment" Value="Right"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <DataGridTemplateColumn Header="Delete" Width="86" SortMemberPath="Risk">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource RiskChip}">
+                                <TextBlock Text="{Binding RiskText}" Style="{StaticResource RiskChipText}"/>
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="Kind" Binding="{Binding CategoryText}" Width="100"/>
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="240"/>
+                <DataGridTextColumn Header="Folder" Binding="{Binding Directory}" Width="280"/>
+                <DataGridTextColumn Header="Last opened" Binding="{Binding AccessedText}" Width="100" SortMemberPath="AccessedText"/>
+                <DataGridTextColumn Header="Why it is listed" Binding="{Binding Reason}" Width="*"/>
+
+                <DataGridTemplateColumn Header="" Width="200" CanUserSort="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Open location" FontSize="11" Padding="7,2"
+                                        Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                                <Button Content="Recycle" FontSize="11" Padding="7,2" Margin="0"
+                                        Style="{StaticResource Danger}" IsEnabled="{Binding CanDelete}"
+                                        Command="{Binding DataContext.RecycleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

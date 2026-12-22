@@ -1,11 +1,19 @@
 <p align="center"><img src="assets/logo.svg" width="112" alt="Warden logo"></p>
 
-# Warden: Windows network & privacy monitor
+# Warden: Windows network, privacy & storage monitor
 
-Warden shows **which programs and Windows services are talking to the network**, scores each connection
-for risk with transparent local heuristics, lets you **block programs, services or destinations** with
-Windows Firewall rules, and **exports anything it can't classify** as structured JSON for review
-(by you, or by Claude Code).
+Warden is a **dashboard for what your PC is doing behind your back**. It opens on a Home page that
+summarises every module, with the detail a click away in the sidebar.
+
+**Security** shows **which programs and Windows services are talking to the network**, scores each
+connection for risk with transparent local heuristics, lets you **block programs, services or
+destinations** with Windows Firewall rules, and **exports anything it can't classify** as structured
+JSON for review (by you, or by Claude Code).
+
+**Storage** shows **what is filling the disk and what can safely go**: the biggest files, junk
+classified by what made it (caches, temp files, crash dumps, spent installers, build output),
+identical duplicates, and a drill-down of folder sizes. Every row has actions, and Warden refuses to
+delete anything that belongs to Windows.
 
 Your monitoring data never leaves your machine: there are no reputation APIs, no reverse DNS lookups and
 no CRL fetches during signature checks. The **only** network calls Warden makes are its update check to
@@ -16,12 +24,56 @@ address and Warden version to GitHub, and nothing else.
 
 | Area | What it does |
 |---|---|
-| **Dashboard** | Active connections, programs online, high/medium risk, unclassified, telemetry, bytes up/down; top risks, running data-collecting services, top uploaders |
+| **Home** | One card per module with its headline numbers, the connections needing attention, drive usage and what is taking the space. Everything links through to the detail |
+
+### Security
+
+| Area | What it does |
+|---|---|
+| **Overview** | Active connections, programs online, high/medium risk, unclassified, telemetry, bytes up/down; top risks, running data-collecting services, top uploaders |
 | **Connections** | Every socket and recent flow with program, PID, hosting services, hostname, endpoint, bytes, signature, risk score and the findings that produced it |
 | **Apps** | Per-program roll-up (connections, destinations, bytes, worst risk) |
 | **Services** | All Windows services, annotated where they are known data collectors (DiagTrack, WerSvc, InventorySvc, lfsvc…), with their live internet traffic |
 | **Firewall Rules** | One-click block app / service / destination; custom rules (direction, action, protocol, program, service, addresses, ports); enable, disable or delete. Only rules in the `Warden` group are ever touched |
 | **Review Export** | Snapshot export plus a continuous daily log of unclassified connections, de-duplicated and redacted, with a `CLAUDE.md` that tells Claude Code how to review them |
+
+### Storage
+
+| Area | What it does |
+|---|---|
+| **Overview** | Pick what to scan, then see reclaimable space, duplicate waste, stale bytes and a breakdown by kind, alongside per-drive usage |
+| **Large files** | Every file over the size floor, with its kind, how freely it can be deleted, when it was last opened and why it is listed. Filter by kind, by "safe to delete only", by staleness or by name |
+| **Duplicates** | Byte-identical files grouped together, with one copy left unticked in each set so deleting the ticked ones always keeps one |
+| **Folder sizes** | The whole scanned tree with subtree totals and a bar showing each folder's share of its parent, so the trail of long bars leads to whatever is filling the disk |
+
+Actions on every row: **open containing folder**, **open file**, **copy path**, **move to Recycle Bin**,
+**delete permanently**, and **never scan this folder again**. Tick rows (or "Tick all safe") to act in bulk.
+
+## How storage classification works
+
+A file's **kind** comes from its path and name only: no file is ever opened to classify it. Folder
+evidence outranks the extension, so an `.mp4` inside a browser cache is cached video rather than your
+media library, and `setup.exe` is a spent installer in `Downloads` but a program anywhere else.
+
+The kind decides how freely it may go:
+
+| Risk | Kinds | Meaning |
+|---|---|---|
+| **Safe** | temp, cache, crash dump, log, Windows update | Regenerated automatically. Deleting costs a slower next start |
+| **Review** | installer, build output | Re-downloadable or rebuildable with effort |
+| **Caution** | media, archive, document, VM disk, unknown | Irreplaceable as far as Warden can tell |
+| **Protected** | anything under Windows or Program Files, `pagefile.sys`, `hiberfil.sys`, `.sys`, the Recycle Bin, Warden's own files | **Warden refuses to delete it** and says why |
+
+Thousands-of-files folders (`node_modules`, `Cache`, `__pycache__`, `.gradle`, `site-packages`…) are
+reported as **one row with the subtree total** rather than as noise. Junk is listed from a much lower
+size floor than ordinary files, because a 10 MB cache is worth deleting and a 10 MB document is not.
+
+Duplicates are narrowed in three passes, each costlier and each on a smaller set: **size**, then the
+**first and last 64 KB**, then a **full SHA-256**. Files over 4 GB stop at the edge comparison rather
+than being read twice.
+
+Last-access time is only a hint: NTFS disables last-access updates by default, so Warden takes the
+later of access and write time. That under-reports staleness rather than calling a fresh file stale.
 
 ## How detection works
 
@@ -143,12 +195,18 @@ Warden.Core      net8.0, platform-neutral, unit-tested
   Export/        UnclassifiedExporter, Redactor, UnclassifiedAutoLogger
   Lists/         HostList, IpClassifier, KnownServices, embedded telemetry list
   Storage/       SafeFile (reparse-point-safe writes), SeenStore
+  Storage/Scan/  DiskScanner (traversal), FileCategorizer (what a file is), DeleteSafety (what may go),
+                 DuplicateFinder (size → edges → SHA-256), StorageSettings, IFileActions
 Warden.Windows   Win32/ETW/COM implementations
   Native/        SocketTables (GetExtendedTcp/UdpTable), ServiceEnumerator, ProcessInfo, SignatureVerifier
   Etw/           EtwTrafficMonitor (kernel TCP/IP + DNS-Client providers)
+  FileSystem/    WindowsFileActions (SHFileOperation: Recycle Bin, permanent delete, open location)
   WindowsFirewallManager (INetFwPolicy2 COM), WindowsProcessResolver, FileHasher
   Update/        UpdateInstaller (admin-only staging, swap, rollback, relaunch)
 Warden.App       WPF + MVVM (CommunityToolkit.Mvvm), manual composition root in App.xaml.cs
+  ShellViewModel owns navigation and the module list; modules (MainViewModel = Security,
+  StorageViewModel) know nothing about each other or about the shell. Adding a module is a
+  nav entry plus a page, not a change to existing modules.
 tools/Warden.ReleaseTool   keygen / sign / verify for release manifests
 ```
 Warden.Core also contains `Update/`: SemVersion, the signed ReleaseManifest, and UpdateService (check,
@@ -180,6 +238,10 @@ download, verify).
 - **Only one kernel ETW session can exist per machine.** Starting Warden takes over the "NT Kernel Logger" session from other tools using it.
 - **DNS-over-HTTPS hides hostnames.** Browsers using DoH show raw IPs.
 - **IP blocks are weak against CDNs.** Block the program instead.
+- **Storage scanning is a point-in-time walk, not a watcher.** Results go stale as soon as the scan ends; rescan before acting on an old list.
+- **Storage classification is by path and name only.** Warden never opens a file to decide what it is, so a video named `.dat` is "unknown". That is deliberate: reading every file would be slow and invasive.
+- **Deleting is per file, not an uninstaller.** Removing a program's cache is safe; removing its data folder is not something Warden can tell apart. Uninstall programs through Windows.
+- **Directory junctions and symlinks are not followed** during a scan. Their targets are only counted if they are themselves under a scan root, so a size total can be lower than Explorer's.
 
 ## Roadmap
 
@@ -187,4 +249,5 @@ download, verify).
 2. Signed MSI installer that installs to Program Files; Authenticode-sign the binaries (update manifests are already signed).
 3. A WFP-based "ask on first connection" mode.
 4. Persistent history (SQLite) with per-app timelines.
-5. Optional, opt-in hash lookups (VirusTotal) behind an explicit privacy toggle.
+5. More dashboard modules (startup programs, scheduled tasks, installed software).
+6. Optional, opt-in hash lookups (VirusTotal) behind an explicit privacy toggle.
